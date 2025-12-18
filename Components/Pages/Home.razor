@@ -1,0 +1,141 @@
+﻿@page "/"
+@using CulinaryBook.Data.Models
+@using CulinaryBook.Data.Services
+@inject IRecipeService RecipeService
+
+<PageTitle>Кулинарная книга - Домашняя страница</PageTitle>
+
+<div class="home-page">
+    <!-- Герой-секция -->
+    <div class="hero-section">
+        <div class="container">
+            <div class="hero-content">
+                <h1>Кулинарная книга</h1>
+                <p class="lead">Создавайте и храните свои любимые рецепты в одном месте</p>
+                <div class="hero-buttons">
+                    <a href="/recipes" class="btn btn-primary btn-lg">
+                        <i class="bi bi-book me-2"></i>Смотреть рецепты
+                    </a>
+                    <a href="/add-recipe" class="btn btn-outline-primary btn-lg">
+                        <i class="bi bi-plus-circle me-2"></i>Добавить рецепт
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Особенности -->
+    <div class="features-section">
+        <div class="container">
+            <h2 class="section-title">Почему выбирают нас</h2>
+            <div class="features-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <i class="bi bi-search"></i>
+                    </div>
+                    <h3>Умный поиск</h3>
+                    <p>Находите рецепты по ингредиентам</p>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <i class="bi bi-bookmark"></i>
+                    </div>
+                    <h3>Удобное хранение</h3>
+                    <p>Все рецепты в одном месте</p>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <i class="bi bi-clock"></i>
+                    </div>
+                    <h3>Быстро и просто</h3>
+                    <p>Добавляйте рецепты за минуты</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Последние рецепты -->
+    <div class="recipes-section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Последние рецепты</h2>
+                <a href="/recipes" class="view-all">Все рецепты →</a>
+            </div>
+
+            @if (recipes != null && recipes.Any())
+            {
+                <div class="recipes-grid">
+                    @foreach (var recipe in recipes.Take(3))
+                    {
+                        <div class="recipe-card-home">
+                            <div class="recipe-card-header">
+                                <span class="badge @GetDifficultyClass(recipe.Difficulty)">
+                                    @recipe.Difficulty.ToString()
+                                </span>
+                                <span class="time">
+                                    <i class="bi bi-clock"></i> @(recipe.PreparationTime + recipe.CookingTime) мин
+                                </span>
+                            </div>
+                            <div class="recipe-card-body">
+                                <h4>@recipe.Title</h4>
+                                <p class="recipe-desc">
+                                    @(recipe.Description.Length > 100 ? recipe.Description.Substring(0, 100) + "..." : recipe.Description)
+                                </p>
+                                <div class="text-muted small">
+                                    <i class="bi bi-people me-1"></i>@recipe.Servings порций
+                                </div>
+                            </div>
+                            <div class="recipe-card-footer">
+                                <a href="@($"recipe/{recipe.Id}")" class="btn btn-sm btn-outline-primary">
+                                    Открыть рецепт
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <p class="text-muted">Рецептов пока нет. Будьте первым!</p>
+                    <a href="/add-recipe" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-2"></i>Добавить рецепт
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Призыв к действию -->
+    <div class="cta-section">
+        <div class="container">
+            <h2>Начните прямо сейчас</h2>
+            <p>Добавляйте свои рецепты и создавайте кулинарную коллекцию</p>
+            <a href="/add-recipe" class="btn btn-primary btn-lg">
+                <i class="bi bi-plus-circle me-2"></i>Добавить первый рецепт
+            </a>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<Recipe>? recipes;
+
+    protected override void OnInitialized()
+    {
+        recipes = RecipeService.GetAllRecipes()
+            .OrderByDescending(r => r.CreatedDate)
+            .ToList();
+    }
+
+    private string GetDifficultyClass(DifficultyLevel difficulty)
+    {
+        return difficulty switch
+        {
+            DifficultyLevel.Легко => "bg-success",
+            DifficultyLevel.Средне => "bg-warning",
+            DifficultyLevel.Сложно => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}

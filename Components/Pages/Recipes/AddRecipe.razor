@@ -1,0 +1,190 @@
+﻿@page "/add-recipe"
+@using CulinaryBook.Data.Models
+@using CulinaryBook.Data.Services
+@inject IRecipeService RecipeService
+@inject NavigationManager Navigation
+
+<PageTitle>Кулинарная книга - Добавить рецепт</PageTitle>
+
+<div class="container mt-4">
+    <h1>Добавить новый рецепт</h1>
+
+    <EditForm Model="@newRecipe" OnValidSubmit="HandleValidSubmit" class="mt-4">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="title" class="form-label">Название рецепта *</label>
+                    <InputText id="title" @bind-Value="newRecipe.Title" class="form-control" />
+                    <ValidationMessage For="@(() => newRecipe.Title)" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">Описание *</label>
+                    <InputTextArea id="description" @bind-Value="newRecipe.Description"
+                                   class="form-control" rows="3" />
+                    <ValidationMessage For="@(() => newRecipe.Description)" />
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="prepTime" class="form-label">Время подготовки (мин) *</label>
+                        <InputNumber id="prepTime" @bind-Value="newRecipe.PreparationTime"
+                                     class="form-control" />
+                        <ValidationMessage For="@(() => newRecipe.PreparationTime)" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label for="cookTime" class="form-label">Время готовки (мин) *</label>
+                        <InputNumber id="cookTime" @bind-Value="newRecipe.CookingTime"
+                                     class="form-control" />
+                        <ValidationMessage For="@(() => newRecipe.CookingTime)" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="servings" class="form-label">Количество порций *</label>
+                    <InputNumber id="servings" @bind-Value="newRecipe.Servings"
+                                 class="form-control" />
+                    <ValidationMessage For="@(() => newRecipe.Servings)" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="difficulty" class="form-label">Сложность</label>
+                    <InputSelect id="difficulty" @bind-Value="newRecipe.Difficulty"
+                                 class="form-select">
+                        @foreach (DifficultyLevel level in Enum.GetValues(typeof(DifficultyLevel)))
+                        {
+                            <option value="@level">@level</option>
+                        }
+                    </InputSelect>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Категории (через запятую)</label>
+                    <InputText @bind-Value="categoriesInput" class="form-control"
+                               placeholder="Завтрак, Итальянская кухня, Десерт" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Ингредиенты -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Ингредиенты</h5>
+            </div>
+            <div class="card-body">
+                @for (var i = 0; i < newRecipe.Ingredients.Count; i++)
+                {
+                    var index = i;
+                    <div class="row mb-3 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label">Название *</label>
+                            <InputText @bind-Value="newRecipe.Ingredients[index].Name"
+                                       class="form-control" placeholder="Мука" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Количество *</label>
+                            <input type="number" step="0.01"
+                                   @bind="newRecipe.Ingredients[index].Quantity"
+                                   @bind:event="oninput"
+                                   class="form-control"
+                                   placeholder="200" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Единица *</label>
+                            <InputText @bind-Value="newRecipe.Ingredients[index].Unit"
+                                       class="form-control" placeholder="г" />
+                        </div>
+                        <div class="col-md-2">
+                            @if (newRecipe.Ingredients.Count > 1)
+                            {
+                                <button type="button" class="btn btn-danger w-100"
+                                        @onclick="() => RemoveIngredient(index)">
+                                    Удалить
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <button type="button" class="btn btn-outline-primary" @onclick="AddIngredient">
+                    <i class="bi bi-plus"></i> Добавить ингредиент
+                </button>
+            </div>
+        </div>
+
+        <!-- Инструкции -->
+        <div class="mb-4">
+            <label for="instructions" class="form-label">Инструкции приготовления *</label>
+            <InputTextArea id="instructions" @bind-Value="newRecipe.Instructions"
+                           class="form-control" rows="8"
+                           placeholder="Опишите шаги приготовления..." />
+            <ValidationMessage For="@(() => newRecipe.Instructions)" />
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i> Сохранить рецепт
+            </button>
+            <button type="button" class="btn btn-secondary" @onclick="Cancel">
+                <i class="bi bi-x-circle"></i> Отмена
+            </button>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    private Recipe newRecipe = new();
+    private string categoriesInput = "";
+
+    protected override void OnInitialized()
+    {
+        // Добавляем один пустой ингредиент по умолчанию
+        newRecipe.Ingredients.Add(new Ingredient());
+    }
+
+    private void AddIngredient()
+    {
+        newRecipe.Ingredients.Add(new Ingredient());
+    }
+
+    private void RemoveIngredient(int index)
+    {
+        if (newRecipe.Ingredients.Count > 1)
+        {
+            newRecipe.Ingredients.RemoveAt(index);
+        }
+    }
+
+    private void HandleValidSubmit()
+    {
+        // Удаляем пустые ингредиенты
+        newRecipe.Ingredients = newRecipe.Ingredients
+            .Where(i => !string.IsNullOrWhiteSpace(i.Name) &&
+                       !string.IsNullOrWhiteSpace(i.Unit) &&
+                       i.Quantity > 0)
+            .ToList();
+
+        // Обрабатываем категории
+        if (!string.IsNullOrWhiteSpace(categoriesInput))
+        {
+            newRecipe.Categories = categoriesInput.Split(',')
+                .Select(c => c.Trim())
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .ToList();
+        }
+
+        RecipeService.AddRecipe(newRecipe);
+        Navigation.NavigateTo("/recipes");
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/recipes");
+    }
+}

@@ -1,0 +1,67 @@
+﻿@inherits LayoutComponentBase
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row">
+            <div class="search-container">
+                <div class="input-group search-input-group">
+                    <span class="input-group-text">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text"
+                           class="form-control"
+                           placeholder="Поиск рецептов..."
+                           @oninput="HandleSearch"
+                           @bind="searchQuery" />
+                </div>
+            </div>
+
+            <div class="user-menu">
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle user-btn" type="button"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-circle me-2"></i>
+                        Повар
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>Профиль</a></li>
+                        <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>Настройки</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#"><i class="bi bi-box-arrow-right me-2"></i>Выйти</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <article class="content">
+            @Body
+        </article>
+
+        <footer class="footer">
+            <div class="container-fluid">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <span class="text-muted">© 2024 Кулинарная книга</span>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <span class="text-muted">Ваши рецепты в надёжных руках</span>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </main>
+</div>
+
+@code {
+    private string searchQuery = "";
+
+    private void HandleSearch(ChangeEventArgs e)
+    {
+        // Здесь будет логика поиска
+        searchQuery = e.Value?.ToString() ?? "";
+    }
+}

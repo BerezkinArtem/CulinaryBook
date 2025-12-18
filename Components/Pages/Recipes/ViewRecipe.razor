@@ -1,0 +1,242 @@
+﻿@page "/recipe/{id:int}"
+@using CulinaryBook.Data.Models
+@using CulinaryBook.Data.Services
+@inject IRecipeService RecipeService
+@inject NavigationManager Navigation
+
+<PageTitle>Кулинарная книга - @recipe?.Title</PageTitle>
+
+<div class="container py-4">
+    @if (recipe == null)
+    {
+        <!-- Простое сообщение об ошибке -->
+        <div class="text-center py-5">
+            <div class="mb-4">
+                <i class="bi bi-exclamation-triangle" style="font-size: 4rem; color: #ffc107;"></i>
+            </div>
+            <h3 class="text-dark mb-3">Рецепт не найден</h3>
+            <p class="text-muted mb-4">Возможно, он был удален или перемещен</p>
+            <a href="/recipes" class="btn btn-primary">
+                <i class="bi bi-arrow-left me-2"></i> Назад к рецептам
+            </a>
+        </div>
+    }
+    else
+    {
+        <!-- Простой заголовок с кнопками -->
+        <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="/recipes">Рецепты</a></li>
+                            <li class="breadcrumb-item active">@recipe.Title</li>
+                        </ol>
+                    </nav>
+                    <h1 class="display-6 fw-bold text-dark mb-2">@recipe.Title</h1>
+                    <p class="lead text-muted mb-4">@recipe.Description</p>
+                </div>
+                <div class="btn-group">
+                    <a href="@($"edit-recipe/{recipe.Id}")" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil me-1"></i> Редактировать
+                    </a>
+                    <button class="btn btn-outline-danger" @onclick="DeleteRecipe">
+                        <i class="bi bi-trash me-1"></i> Удалить
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Основная информация -->
+        <div class="row mb-5">
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body">
+                        <h6 class="card-subtitle mb-3 text-muted">
+                            <i class="bi bi-info-circle me-2"></i> Информация
+                        </h6>
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2">
+                                <small class="text-muted">Время приготовления:</small>
+                                <div class="fw-bold">@(recipe.PreparationTime + recipe.CookingTime) мин</div>
+                            </li>
+                            <li class="mb-2">
+                                <small class="text-muted">Порций:</small>
+                                <div class="fw-bold">@recipe.Servings</div>
+                            </li>
+                            <li class="mb-2">
+                                <small class="text-muted">Сложность:</small>
+                                <div>
+                                    <span class="badge @GetDifficultyBadge(recipe.Difficulty)">
+                                        @recipe.Difficulty
+                                    </span>
+                                </div>
+                            </li>
+                            <li>
+                                <small class="text-muted">Добавлен:</small>
+                                <div class="fw-bold">@recipe.CreatedDate.ToString("dd.MM.yyyy")</div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Категории -->
+                @if (recipe.Categories.Any())
+                {
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body">
+                            <h6 class="card-subtitle mb-3 text-muted">
+                                <i class="bi bi-tags me-2"></i> Категории
+                            </h6>
+                            <div>
+                                @foreach (var category in recipe.Categories)
+                                {
+                                    <span class="badge bg-light text-dark me-1 mb-1">@category</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Ингредиенты -->
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h6 class="card-subtitle mb-3 text-muted">
+                            <i class="bi bi-basket me-2"></i> Ингредиенты
+                        </h6>
+                        <ul class="list-group list-group-flush">
+                            @foreach (var ingredient in recipe.Ingredients)
+                            {
+                                <li class="list-group-item border-0 px-0 py-2 d-flex justify-content-between align-items-center">
+                                    <span>@ingredient.Name</span>
+                                    <span class="badge bg-primary rounded-pill">
+                                        @ingredient.Quantity @ingredient.Unit
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Инструкции -->
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h6 class="card-subtitle mb-3 text-muted">
+                            <i class="bi bi-list-check me-2"></i> Инструкции приготовления
+                        </h6>
+                        <div class="instructions" style="white-space: pre-line; line-height: 1.6;">
+                            @recipe.Instructions
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Простая кнопка назад -->
+        <div class="d-flex justify-content-center">
+            <a href="/recipes" class="btn btn-secondary">
+                <i class="bi bi-arrow-left me-2"></i> Назад к списку рецептов
+            </a>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Recipe? recipe;
+
+    protected override void OnInitialized()
+    {
+        recipe = RecipeService.GetRecipeById(Id);
+    }
+
+    private void DeleteRecipe()
+    {
+        RecipeService.DeleteRecipe(Id);
+        Navigation.NavigateTo("/recipes");
+    }
+
+    private string GetDifficultyBadge(DifficultyLevel difficulty)
+    {
+        return difficulty switch
+        {
+            DifficultyLevel.Легко => "bg-success",
+            DifficultyLevel.Средне => "bg-warning",
+            DifficultyLevel.Сложно => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}
+
+<style>
+    /* Простые стили для ViewRecipe */
+    .breadcrumb {
+        background-color: #f8f9fa;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+    }
+
+    .breadcrumb-item a {
+        color: #6A5ACD;
+        text-decoration: none;
+    }
+
+    .breadcrumb-item.active {
+        color: #6c757d;
+    }
+
+    .card {
+        border-radius: 12px;
+    }
+
+    .card-subtitle {
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .list-group-item {
+        background-color: transparent;
+        border-color: rgba(0, 0, 0, 0.08);
+    }
+
+    .instructions {
+        font-size: 0.95rem;
+        color: #333;
+    }
+
+    .badge {
+        font-size: 0.75rem;
+        padding: 0.35em 0.65em;
+        border-radius: 6px;
+    }
+
+    .bg-primary {
+        background-color: #6A5ACD !important;
+    }
+
+    .btn-outline-primary {
+        border-color: #6A5ACD;
+        color: #6A5ACD;
+    }
+
+        .btn-outline-primary:hover {
+            background-color: #6A5ACD;
+            border-color: #6A5ACD;
+        }
+
+    .btn-outline-danger {
+        border-color: #dc3545;
+        color: #dc3545;
+    }
+
+        .btn-outline-danger:hover {
+            background-color: #dc3545;
+            border-color: #dc3545;
+        }
+</style>
